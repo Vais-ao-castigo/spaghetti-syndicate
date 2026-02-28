@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Spaghetti Syndicate: Original Layout</title>
+    <style>
+        :root { --p-gold: #ffcc00; --p-sauce: #ff4757; --p-gem: #8e44ad; --neon: #00ff88; --rage: #ff3e3e; }
+        * { user-select: none; -webkit-user-select: none; outline: none; box-sizing: border-box; }
+        
+        body { 
+            margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; 
+            background: radial-gradient(circle, #0a0a0a 0%, #000000 100%);
+            color: #fff; overflow: hidden; height: 100vh; display: flex;
+        }
+
+        #game-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 10; padding-top: 60px; }
+        
+        /* RAGE METER - AUTO COUNTING */
+        #rage-container { width: 300px; height: 15px; background: rgba(0,0,0,0.5); border: 2px solid var(--rage); border-radius: 50px; margin-bottom: 10px; position: relative; overflow: hidden; box-shadow: 0 0 15px rgba(255, 62, 62, 0.3); }
+        #rage-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #ff9a9e, var(--rage)); transition: width 1s linear; }
+        #rage-label { position: absolute; width: 100%; text-align: center; top: 1px; font-size: 9px; font-weight: 900; color: #fff; text-shadow: 0 0 5px #000; letter-spacing: 2px; }
+
+        #mult-label { color: var(--neon); font-size: 14px; font-weight: 900; margin-bottom: 20px; background: rgba(0,255,136,0.1); padding: 5px 15px; border-radius: 10px; border: 1px solid var(--neon); }
+        .stats-box { background: rgba(20,20,20,0.8); padding: 25px; border-radius: 35px; border: 2px solid rgba(0,255,136,0.3); text-align: center; min-width: 360px; margin-bottom: 20px; }
+        #count { font-size: 3.5rem; color: var(--neon); font-weight: 900; text-shadow: 0 0 30px rgba(0,255,136,0.4); }
+        #spaghetti-btn { font-size: 150px; cursor: pointer; transition: 0.05s; display: inline-block; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.8)); }
+        #spaghetti-btn:active { transform: scale(0.8) rotate(-5deg); }
+
+        /* SIDE PANEL */
+        #side-panel { position: fixed; top: 0; right: -460px; width: 440px; height: 100vh; background: rgba(5,5,10,0.98); border-left: 3px solid var(--neon); padding: 20px; overflow-y: auto; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 100; }
+        #side-panel.open { right: 0; }
+
+        /* AWARDS - HOVER REQS INTACT */
+        .ach-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 10px; }
+        .ach-item { aspect-ratio: 1; border-radius: 10px; background: #111; border: 1px solid #333; display: flex; align-items: center; justify-content: center; font-size: 20px; filter: grayscale(1); opacity: 0.3; position: relative; cursor: help; }
+        .ach-item.unlocked { filter: grayscale(0); opacity: 1; border-color: var(--p-gold); background: rgba(255,204,0,0.1); }
+        .ach-item:hover::after { content: attr(data-hint); position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: #000; color: #fff; padding: 8px; border-radius: 6px; font-size: 10px; white-space: nowrap; z-index: 1000; border: 1px solid var(--p-gold); }
+
+        /* FULL OVERLAYS */
+        .full-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 200; display: none; flex-direction: column; align-items: center; padding: 40px; backdrop-filter: blur(15px); }
+        .full-overlay.open { display: flex; }
+        .close-btn { position: absolute; top: 30px; right: 40px; font-size: 40px; cursor: pointer; color: var(--p-gold); font-weight: 900; }
+
+        /* UI BUTTONS - RESTORED ORIGINAL POSITIONS */
+        .ui-side-btn { position: fixed; left: 15px; padding: 10px 15px; border-radius: 10px; color: #000; font-weight: 900; border: none; cursor: pointer; z-index: 110; width: 130px; font-size: 11px; }
+        #vault-btn { top: 15px; background: var(--p-gold); }
+        #altar-btn { top: 60px; background: var(--p-gem); color: #fff; box-shadow: 0 0 10px rgba(142, 68, 173, 0.3); }
+        
+        /* Market Button Centered at Top */
+        #toggle-btn { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); background: var(--neon); padding: 10px 15px; border-radius: 10px; color: #000; font-weight: 900; border: none; cursor: pointer; z-index: 110; font-size: 11px; width: 130px; }
+
+        /* REBIRTH STUFF */
+        .altar-circle { width: 160px; height: 160px; border-radius: 50%; border: 4px solid var(--p-gold); display: flex; align-items: center; justify-content: center; font-size: 60px; margin: 30px auto; }
+        .rebirth-stat-card { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 20px; margin-top: 20px; border: 1px solid rgba(255,204,0,0.3); }
+        
+        .nav-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 15px; }
+        .nav-tabs button { padding: 12px; cursor: pointer; background: rgba(255,255,255,0.05); border: 1px solid #333; color: #aaa; border-radius: 12px; font-size: 10px; font-weight: 900; }
+        .nav-tabs .active { background: var(--neon); color: #000; }
+        
+        .card { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 15px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        .buy-btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 900; cursor: pointer; background: #1a252f; color: #444; margin-top: 8px; transition: 0.2s; }
+        .buy-btn.affordable { background: #2ecc71 !important; color: white !important; }
+
+        .skin-section-title { font-size: 18px; color: var(--p-gold); font-weight: 900; margin: 30px 0 15px 0; border-bottom: 2px solid #333; padding-bottom: 8px; text-transform: uppercase; }
+        .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .skin-item { background: rgba(255,255,255,0.05); padding: 20px 10px; border-radius: 20px; text-align: center; cursor: pointer; border: 2px solid #222; }
+        .skin-item.active { border-color: var(--neon); background: rgba(0,255,136,0.1); }
+        .skin-icon { font-size: 40px; margin-bottom: 10px; display: block; }
+
+        .floating-text { position: absolute; pointer-events: none; font-weight: 900; animation: floatUp 0.8s forwards; z-index: 1000; font-size: 28px; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-150px); } }
+    </style>
+</head>
+<body>
+
+    <button id="vault-btn" class="ui-side-btn" onclick="toggleOverlay('skin-vault-overlay', true)">📦 VAULT</button>
+    <button id="altar-btn" class="ui-side-btn" onclick="toggleOverlay('rebirth-overlay', true)">🌌 ASCEND</button>
+    <button id="toggle-btn" onclick="document.getElementById('side-panel').classList.toggle('open')">🛒 MARKET</button>
+
+    <div id="skin-vault-overlay" class="full-overlay">
+        <div class="close-btn" onclick="toggleOverlay('skin-vault-overlay', false)">×</div>
+        <h1 style="color:var(--p-gold); letter-spacing: 5px;">SKIN VAULT</h1>
+        <div id="vault-container"></div>
+    </div>
+
+    <div id="rebirth-overlay" class="full-overlay">
+        <div class="close-btn" onclick="toggleOverlay('rebirth-overlay', false)">×</div>
+        <h1 style="color:var(--p-gold); letter-spacing: 5px;">ASCENSION ALTAR</h1>
+        <div id="rebirth-container">
+            <div class="altar-circle">🔱</div>
+            <h2 id="rebirth-status" style="color:var(--p-gold)">ASCENSION LEVEL 0</h2>
+            <p style="color:#aaa; max-width: 500px; margin: 0 auto;">Reset progress for a <b>1000x multiplier</b> and <b>Gems</b>.</p>
+            <div class="rebirth-stat-card">
+                <h3 id="reb-goal-text" style="margin:0; color:var(--neon)">REQUIREMENT: 1B PASTA</h3>
+                <p id="reb-reward-text" style="color:var(--p-gem); font-weight:bold; margin-top:5px;">REWARD: 10 GEMS</p>
+                <p id="reb-progress-text" style="font-size: 12px; color:#777">Current: 0</p>
+                <button id="altar-rebirth-btn" class="buy-btn" style="height: 60px; font-size: 20px;" onclick="rebirth()">ASCEND NOW</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-area">
+        <div id="rebirth-lvl" style="color:var(--p-gold); font-size: 16px; font-weight: 900; margin-bottom: 5px;">ASCENSION: 0</div>
+        <div id="gem-count" style="color:var(--p-gem); font-size: 18px; font-weight: 900; margin-bottom: 5px;">💎 0 GEMS</div>
+        <div id="mult-label">TOTAL MULTIPLIER: x1.0</div>
+        
+        <div id="rage-container">
+            <div id="rage-bar"></div>
+            <div id="rage-label">RAGE PROGRESS</div>
+        </div>
+
+        <div class="stats-box">
+            <div id="count">0</div>
+            <div id="sps-display" style="color: #aaa; font-size: 16px; margin-top: 10px;">0 /sec</div>
+            <div id="spc-display" style="color: var(--neon); font-size: 18px; font-weight: 900; margin-top: 5px;">1 /click</div>
+        </div>
+        <div id="spaghetti-btn" onclick="handleClick(event)">🍝</div>
+    </div>
+
+    <div id="side-panel">
+        <div class="nav-tabs">
+            <button class="active" onclick="tab('market')">MARKET</button>
+            <button onclick="tab('lab')">GEMS</button>
+            <button onclick="tab('ach')">AWARDS</button>
+        </div>
+        <div id="market-tab"><div id="upg-list"></div></div>
+        <div id="lab-tab" style="display:none;"><div id="gem-list"></div></div>
+        <div id="ach-tab" style="display:none;">
+            <p style="text-align:center; color:var(--p-gold); font-weight:bold; font-size:10px;">HOVER FOR REQUIREMENTS</p>
+            <div id="ach-list" class="ach-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        let state = { pasta: 0, gems: 0, rebirths: 0, clicks: 0, sps: 0, spc: 1, labMult: 1, timer: 300, isFrenzy: false, activeSkin: '🍝', ownedSkins: ['🍝'], unlockedAchs: [] };
+
+        const config = {
+            upgrades: [
+                { name: 'Wooden Spoon', cost: 15, power: 50, type: 'spc' },
+                { name: 'Auto-Stirrer', cost: 500, power: 1000, type: 'sps' },
+                { name: 'Silver Fork', cost: 5000, power: 5000, type: 'spc' },
+                { name: 'Industrial Press', cost: 50000, power: 100000, type: 'sps' },
+                { name: 'Pasta Piston', cost: 1e6, power: 2.5e6, type: 'spc' },
+                { name: 'Quantum Boiler', cost: 25e6, power: 50e6, type: 'sps' },
+                { name: 'Neutron Tongs', cost: 1e9, power: 2e9, type: 'spc' },
+                { name: 'Dyson Sphere', cost: 50e9, power: 100e9, type: 'sps' },
+                { name: 'Galactic Extruder', cost: 1e12, power: 5e12, type: 'spc' },
+                { name: 'Reality Weaver', cost: 100e12, power: 500e12, type: 'sps' }
+            ],
+            gems: [
+                { name: 'Polished Quartz', cost: 10, mult: 5 },
+                { name: 'Emerald Flare', cost: 100, mult: 50 },
+                { name: 'Ruby Core', cost: 1000, mult: 500 },
+                { name: 'Sapphire Matrix', cost: 5000, mult: 5000 },
+                { name: 'Diamond Forge', cost: 25000, mult: 100000 },
+                { name: 'Void Prism', cost: 100000, mult: 1e6 },
+                { name: 'Infinity Shard', cost: 1e6, mult: 50e6 },
+                { name: 'Syndicate Soul', cost: 10e6, mult: 1e9 }
+            ],
+            skins: [
+                { i: '🍝', type: 'free', val: 0, cat: 'Basic' },
+                { i: '🍜', type: 'pasta', val: 10000, cat: 'Pasta Shop' },
+                { i: '🍲', type: 'pasta', val: 1e6, cat: 'Pasta Shop' },
+                { i: '🍕', type: 'pasta', val: 1e9, cat: 'Pasta Shop' },
+                { i: '🖱️', type: 'click', val: 100, cat: 'Click Master' },
+                { i: '⚡', type: 'click', val: 5000, cat: 'Click Master' },
+                { i: '🌱', type: 'reb', val: 1, cat: 'Ascended' },
+                { i: '🏆', type: 'ach', val: 40, cat: 'Trophy Room' }
+            ],
+            achs: Array.from({length: 50}, (_, i) => ({ 
+                id: 'a'+i, icon: ['🌱','🥄','🍝','🏭','🚀','🌌','♾️'][Math.floor(i/8)] || '🏆', 
+                val: Math.pow(2.5, i) * 1000, req: (s) => s.pasta >= Math.pow(2.5, i) * 1000 
+            }))
+        };
+
+        function format(n) {
+            if (n < 1e6) return Math.floor(n).toLocaleString();
+            let units = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+            let idx = Math.floor((Math.log10(n) - 6) / 3);
+            return (n / Math.pow(10, (idx * 3) + 6)).toFixed(2) + units[idx] || "MAX";
+        }
+
+        function calculate() { let m = state.labMult * Math.pow(1000, state.rebirths); return { p: state.sps * m, c: state.spc * m }; }
+
+        function handleClick(e) { 
+            state.clicks++; let gain = calculate().c * (state.isFrenzy ? 100 : 1); state.pasta += gain; 
+            spawnText(e.clientX, e.clientY, `+${format(gain)}`, state.isFrenzy? 'var(--rage)' : '#fff'); 
+            checkSkins(); update(); 
+        }
+
+        function toggleOverlay(id, show) { document.getElementById(id).classList.toggle('open', show); if(show && id==='skin-vault-overlay') renderVault(); }
+
+        function tab(t) { 
+            ['market', 'lab', 'ach'].forEach(id => document.getElementById(id+'-tab').style.display = (id===t?'block':'none'));
+            document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.toggle('active', b.innerText.toLowerCase().includes(t.substring(0,3))));
+        }
+
+        function buyUpg(i) { let u = config.upgrades[i]; if(state.pasta >= u.cost) { state.pasta -= u.cost; if(u.type==='sps') state.sps += u.power; else state.spc += u.power; u.owned = (u.owned || 0) + 1; u.cost *= 1.6; u.power *= 1.2; render(); update(); } }
+        function buyGem(i) { let g = config.gems[i]; if(state.gems >= g.cost) { state.gems -= g.cost; state.labMult += g.mult; checkSkins(); render(); update(); } }
+        
+        function checkSkins() { config.skins.forEach(s => { if(!state.ownedSkins.includes(s.i)) { let unlock = (s.type === 'click' && state.clicks >= s.val) || (s.type === 'reb' && state.rebirths >= s.val) || (s.type === 'ach' && state.unlockedAchs.length >= s.val); if(unlock) { state.ownedSkins.push(s.i); spawnText(window.innerWidth/2, window.innerHeight/2, `VAULT UNLOCKED: ${s.i}`, '#ffcc00'); } } }); }
+        function selectSkin(icon, type, val) { if(state.ownedSkins.includes(icon)) state.activeSkin = icon; else if (type === 'pasta' && state.pasta >= val) { state.pasta -= val; state.ownedSkins.push(icon); state.activeSkin = icon; } renderVault(); update(); }
+
+        function rebirth() { 
+            let goal = 1e9 * Math.pow(10, state.rebirths * 2); 
+            if(state.pasta >= goal) { 
+                let reward = 10 + (state.rebirths * 25);
+                state.rebirths++; state.gems += reward; state.pasta = 0; state.sps = 0; state.spc = 1; 
+                config.upgrades.forEach(u => u.owned = 0);
+                checkSkins(); toggleOverlay('rebirth-overlay', false); render(); update(); 
+            } 
+        }
+
+        function update() {
+            let p = calculate();
+            document.getElementById('count').innerText = format(state.pasta);
+            document.getElementById('sps-display').innerText = `${format(p.p)} /sec`;
+            document.getElementById('spc-display').innerText = `${format(p.c)} /click`;
+            document.getElementById('gem-count').innerText = `💎 ${format(state.gems)} GEMS`;
+            document.getElementById('rebirth-lvl').innerText = `ASCENSION: ${state.rebirths}`;
+            document.getElementById('spaghetti-btn').innerText = state.activeSkin;
+            document.getElementById('mult-label').innerText = `TOTAL MULTIPLIER: x${format(state.labMult * Math.pow(1000, state.rebirths))}`;
+            
+            // RAGE METER UPDATE
+            if(state.isFrenzy) {
+                document.getElementById('rage-bar').style.width = "100%";
+                document.getElementById('rage-label').innerText = "RAGE MODE ACTIVE (x100)";
+            } else {
+                let progress = ((300 - state.timer) / 300) * 100;
+                document.getElementById('rage-bar').style.width = progress + "%";
+                document.getElementById('rage-label').innerText = "RAGE IN: " + state.timer + "s";
+            }
+
+            let goal = 1e9 * Math.pow(10, state.rebirths * 2); 
+            let reward = 10 + (state.rebirths * 25);
+            document.getElementById('rebirth-status').innerText = `ASCENSION LEVEL ${state.rebirths}`;
+            document.getElementById('reb-goal-text').innerText = `REQUIREMENT: ${format(goal)} PASTA`;
+            document.getElementById('reb-reward-text').innerText = `REWARD: ${format(reward)} GEMS`;
+            document.getElementById('reb-progress-text').innerText = `Current: ${format(state.pasta)} / ${format(goal)}`;
+            
+            let rBtn = document.getElementById('altar-rebirth-btn');
+            rBtn.disabled = state.pasta < goal;
+            rBtn.classList.toggle('affordable', state.pasta >= goal);
+
+            config.upgrades.forEach((u,i)=> { if(document.getElementById(`u-${i}`)) document.getElementById(`u-${i}`).classList.toggle('affordable', state.pasta >= u.cost); });
+            config.gems.forEach((g,i)=> { if(document.getElementById(`g-${i}`)) document.getElementById(`g-${i}`).classList.toggle('affordable', state.gems >= g.cost); });
+            config.achs.forEach(a => { if(!state.unlockedAchs.includes(a.id) && a.req(state)){ state.unlockedAchs.push(a.id); state.gems += 50; checkSkins(); render(); } });
+        }
+
+        function renderVault() {
+            const cats = [...new Set(config.skins.map(s => s.cat))];
+            document.getElementById('vault-container').innerHTML = cats.map(cat => `
+                <div class="skin-section-title">${cat}</div>
+                <div class="skin-grid">${config.skins.filter(s => s.cat === cat).map(s => {
+                    let owned = state.ownedSkins.includes(s.i);
+                    return `<div class="skin-item ${state.activeSkin===s.i?'active':''} ${owned?'unlocked':''}" onclick="selectSkin('${s.i}', '${s.type}', ${s.val})">
+                        <span class="skin-icon">${s.i}</span>
+                    </div>`;
+                }).join('')}</div>
+            `).join('');
+        }
+
+        function render() {
+            document.getElementById('upg-list').innerHTML = config.upgrades.map((u, i) => `<div class="card"><b>${u.name}</b><br><small>+${format(u.power)} ${u.type}</small><button class="buy-btn" id="u-${i}" onclick="buyUpg(${i})">${format(u.cost)}</button></div>`).join('');
+            document.getElementById('gem-list').innerHTML = config.gems.map((g, i) => `<div class="card"><b>${g.name}</b><br><small>x${format(g.mult)}</small><button class="buy-btn" id="g-${i}" onclick="buyGem(${i})">${format(g.cost)}💎</button></div>`).join('');
+            document.getElementById('ach-list').innerHTML = config.achs.map(a => `<div class="ach-item ${state.unlockedAchs.includes(a.id)?'unlocked':''}" data-hint="Req: ${format(a.val)} Pasta">${a.icon}</div>`).join('');
+        }
+
+        function spawnText(x,y,t,c) { const el = document.createElement('div'); el.className = 'floating-text'; el.innerText = t; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = c; document.body.appendChild(el); setTimeout(() => el.remove(), 800); }
+
+        // MAIN LOOP
+        setInterval(() => { 
+            if(!state.isFrenzy) { 
+                state.timer--; 
+                if(state.timer <= 0) { 
+                    state.isFrenzy = true; 
+                    setTimeout(() => { state.isFrenzy = false; state.timer = 300; }, 15000); 
+                } 
+            }
+            if(state.sps > 0) state.pasta += calculate().p; 
+            checkSkins(); 
+            update(); 
+        }, 1000);
+
+        render(); update();
+    </script>
+</body>
+</html>
